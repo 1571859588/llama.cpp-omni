@@ -130,6 +130,8 @@ worker 是单会话:同一时刻只服务一路通话;浏览器标签页不关�
 
 ## 6. 启动前端(o5.5,FC 选择在这里)
 
+前端来自 **OpenBMB/MiniCPM-o-Demo 的 o5.5 分支**:https://github.com/OpenBMB/MiniCPM-o-Demo/tree/o5.5
+
 ```bash
 git clone -b o5.5 https://github.com/OpenBMB/MiniCPM-o-Demo.git
 cd MiniCPM-o-Demo/app
