@@ -37,6 +37,10 @@
 #include <unistd.h>
 #endif
 
+// File-scope runtime override for the decode top-k, shared by the graph
+// router, the lookahead prefetch and the decode filter. 0 = no override.
+static std::atomic<int32_t> g_moe_decode_topk_runtime{0};
+
 int32_t llama_moe_decode_k(const llama_hparams & hparams, int layer, int32_t n_default) {
     if (n_default <= 0) {
         return n_default;
@@ -72,6 +76,11 @@ int32_t llama_moe_decode_k(const llama_hparams & hparams, int layer, int32_t n_d
             return std::min<int32_t>(kv.second, n_default);
         }
     }
+    // Runtime override (per-session) takes precedence over the env default.
+    const int32_t rt = g_moe_decode_topk_runtime.load(std::memory_order_relaxed);
+    if (rt > 0) {
+        return std::min<int32_t>(rt, n_default);
+    }
     static const int32_t kd_override = []() -> int32_t {
         const char * s = std::getenv("LLAMA_MOE_DECODE_TOPK");
         if (!s || !*s) return 0;
@@ -86,6 +95,14 @@ int32_t llama_moe_decode_k(const llama_hparams & hparams, int layer, int32_t n_d
         return n_default;
     }
     return std::min<int32_t>(n, n_default);
+}
+
+void llama_moe_set_decode_topk(int32_t topk) {
+    g_moe_decode_topk_runtime.store(topk, std::memory_order_relaxed);
+}
+
+int32_t llama_moe_get_decode_topk_override() {
+    return g_moe_decode_topk_runtime.load(std::memory_order_relaxed);
 }
 
 namespace {

@@ -1663,6 +1663,11 @@ int64_t llm_graph_context::moe_n_expert_used(int il, int64_t n_default) const {
     }
 
     if (!prefill) {
+        // Runtime per-session override first, then the env default.
+        const int32_t rt = llama_moe_get_decode_topk_override();
+        if (rt > 0) {
+            return std::min<int64_t>(rt, n_default);
+        }
         static const int32_t kd_override = []() -> int32_t {
             const char * s = std::getenv("LLAMA_MOE_DECODE_TOPK");
             if (!s || !*s) return 0;

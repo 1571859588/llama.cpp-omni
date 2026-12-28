@@ -14,6 +14,13 @@ struct llama_model;
 /// override, then the model metadata table, capped by n_default.
 int32_t llama_moe_decode_k(const llama_hparams & hparams, int layer, int32_t n_default);
 
+/// Runtime override for the global decode top-k (0 = use env/model default).
+/// Used by the omni server to switch expert density per session modality:
+/// audio sessions keep the full expert set for quality, video sessions trim
+/// it to stay within the 1 s realtime budget.
+void llama_moe_set_decode_topk(int32_t topk);
+int32_t llama_moe_get_decode_topk_override();
+
 class llama_moe_slot_runtime {
 public:
     explicit llama_moe_slot_runtime(const llama_model & model);

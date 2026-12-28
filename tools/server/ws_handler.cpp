@@ -19,6 +19,9 @@
 #include "omni.h"
 #include "common.h"
 #include "llama.h"
+
+// Per-session expert top-k switch (src/llama-moe-slot.cpp)
+void llama_moe_set_decode_topk(int32_t topk);
 #include "log.h"
 #include "audition.h"
 #include "vision.h"
@@ -638,6 +641,32 @@ static omni_context * create_session_octx(common_params & params, const ParsedSe
         && shared_octx->fc_mode == fc_mode) {
         reset_octx_for_session(shared_octx, init, output_dir);
         apply_session_config(p, shared_octx, init);
+
+        // Per-modality expert density: audio sessions keep the full expert
+        // set (quality); video sessions trim it to stay within the 1 s
+        // realtime budget (VPM + heavier prefill add ~200 ms/s). Video is
+        // detected by the presence of max_slice_nums in the client config,
+        // which only video sessions send.
+        {
+            const bool has_video = init.config.is_object() &&
+                                   (init.config.contains("strategy_hd") ||
+                                    init.config.contains("strategy_hd_max_slice_nums"));
+            static const int32_t env_topk = []() {
+                const char * s = std::getenv("LLAMA_MOE_DECODE_TOPK");
+                return (s && *s) ? std::max(1, std::atoi(s)) : 0;
+            }();
+            static const int32_t video_topk = []() {
+                const char * s = std::getenv("OMNI_MOE_VIDEO_TOPK");
+                return (s && *s) ? std::max(1, std::atoi(s)) : 6;
+            }();
+            if (has_video && env_topk >= 8) {
+                llama_moe_set_decode_topk(video_topk);
+            } else if (env_topk > 0) {
+                llama_moe_set_decode_topk(env_topk);
+            } else {
+                llama_moe_set_decode_topk(0);
+            }
+        }
         LOG_INF("create_session_octx: reused shared octx, duplex=%d, fc=%d, output_dir=%s\n",
                 duplex_mode, (int) fc_mode, output_dir.c_str());
         return shared_octx;
