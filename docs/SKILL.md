@@ -81,7 +81,7 @@ cmake --build build          # 产物: build/bin/llama-omni-server, libomni.dyli
 | `OMNI_O5_WINDOW_MODE` | basic | 滑窗模式(整单元删除+重编号;**不要用 capacity**,长对话 n_past 无限增长;**不要用 kv_surgery**,previous 重组破坏生成质量) |
 | `OMNI_O5_BASIC_HIGH` / `_LOW` | 8000 / 6000 | basic 滑窗阈值(等效发布会 2500/2000,系数≈2.56) |
 | `LLAMA_MOE_DECODE_TOPK` | 8 | 每层解码专家数(默认/纯音频) |
-| `OMNI_MOE_VIDEO_TOPK` | 6 | 视频会话专家数(运行时按会话模态自动切换) |
+| `OMNI_MOE_VIDEO_TOPK` | 8 | 视频会话专家数(运行时按会话模态自动切换;实测 6/5 会导致模型说到一半自己停,**保持 8**) |
 | `OMNI_TTS_RETRY_FIRST` | 1 | 首音优化:首个语音单元 token 不足时在第二单元边界提前开窗,首音 2.1s→0.9s,**勿关** |
 | `LLAMA_MOE_KEEP_DECODE` | 1 | LES 解码专家跨帧缓存复用(命中率 77%→93%) |
 | `LLAMA_MOE_LOOKAHEAD_PREFETCH` / `_DEPTH` | 1 / 8 | 专家跨层预测预取 |

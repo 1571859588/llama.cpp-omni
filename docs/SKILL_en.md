@@ -78,12 +78,15 @@ Key environment variables (measured tuning; missing any of them hurts fluency):
 
 | Variable | Value | Purpose |
 |---|---|---|
+| `OMNI_O5_WINDOW_MODE` | basic | Sliding-window mode (whole-unit drop + renumbering; **do not use capacity** — `n_past` grows unbounded in long conversations; **do not use kv_surgery** — the "previous" restructuring degrades generation quality) |
+| `OMNI_O5_BASIC_HIGH` / `_LOW` | 8000 / 6000 | basic sliding-window thresholds (equivalent to the showcase build's 2500/2000 positions, factor ≈2.56) |
+| `LLAMA_MOE_DECODE_TOPK` | 8 | Decode experts per layer (default / audio-only sessions) |
+| `OMNI_MOE_VIDEO_TOPK` | 8 | Experts for video sessions (switched automatically per session modality at runtime; 6/5 made the model stop mid-sentence in testing, **keep 8**) |
 | `OMNI_TTS_RETRY_FIRST` | 1 | First-voice optimization: flush a short first window at the second unit boundary; first voice 2.1s→0.9s, **do not disable** |
 | `LLAMA_MOE_KEEP_DECODE` | 1 | LES decode-expert cross-frame cache reuse (hit rate 77%→93%) |
 | `LLAMA_MOE_LOOKAHEAD_PREFETCH` / `_DEPTH` | 1 / 8 | Cross-layer expert prediction and prefetch |
 | `LLAMA_MOE_IO_THREADS` | 8 | Expert read threads |
 | `LLAMA_MOE_F_NOCACHE` | 0 | Pairs with the cache reuse above |
-| `OMNI_O5_WINDOW_MODE` | capacity | Sliding-window mode (kv_surgery has cross-session residue) |
 | `OMNI_O5_EAGER_PCM` | 1 | Send full-second PCM early |
 | `OMNI_O5_AUDIO_GRACE_MS` | 120 | Audio grace period |
 | `OMNI_O5_REQUIRE_PROMPT_CACHE` | 1 | Require the 5-step voice cache |
@@ -126,6 +129,8 @@ curl -fsS -X PUT -H 'Content-Type: application/json' -d '{
 The worker is single-session: it serves one call at a time; an open browser tab keeps it occupied.
 
 ## 6. Start the frontend (o5.5; the FC choice lives here)
+
+The frontend comes from **OpenBMB/MiniCPM-o-Demo, `o5.5` branch**: https://github.com/OpenBMB/MiniCPM-o-Demo/tree/o5.5
 
 ```bash
 git clone -b o5.5 https://github.com/OpenBMB/MiniCPM-o-Demo.git
